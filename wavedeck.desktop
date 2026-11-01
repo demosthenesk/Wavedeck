@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=Wavedeck
+GenericName=Audio Player
+Comment=Compact three-panel audio player with equalizer and playlist
+Exec=wavedeck %U
+Icon=wavedeck
+Terminal=false
+Categories=AudioVideo;Audio;Player;GTK;
+Keywords=music;player;mp3;flac;playlist;equalizer;
+MimeType=audio/mpeg;audio/x-mp3;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/x-wav;audio/wav;audio/mp4;audio/x-m4a;audio/aac;audio/x-ms-wma;audio/x-ape;audio/x-musepack;audio/x-wavpack;audio/x-aiff;audio/x-mod;audio/x-xm;audio/x-s3m;audio/x-it;audio/x-mpegurl;audio/mpegurl;audio/x-scpls;inode/directory;
+Actions=Enqueue;PlayPause;Next;Previous;
+
+[Desktop Action Enqueue]
+Name=Add to playlist
+Exec=wavedeck --enqueue %U
+
+[Desktop Action PlayPause]
+Name=Play/Pause
+Exec=wavedeck --play-pause
+
+[Desktop Action Next]
+Name=Next track
+Exec=wavedeck --next
+
+[Desktop Action Previous]
+Name=Previous track
+Exec=wavedeck --prev

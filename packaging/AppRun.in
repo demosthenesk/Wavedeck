@@ -1,0 +1,40 @@
+#!/bin/sh
+# Wavedeck @VERSION@ AppImage entry point
+HERE="$(dirname "$(readlink -f "$0")")"
+APPDIR="${APPDIR:-$HERE}"
+export APPDIR
+U="$APPDIR/usr"
+L="$U/lib/x86_64-linux-gnu"
+
+export LD_LIBRARY_PATH="$U/lib:$L${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export PYTHONHOME="$U"
+export PYTHONNOUSERSITE=1
+export PYTHONDONTWRITEBYTECODE=1
+unset PYTHONPATH PYTHONSTARTUP GTK_MODULES GTK_PATH
+
+export GI_TYPELIB_PATH="$L/girepository-1.0"
+export GST_PLUGIN_SYSTEM_PATH_1_0="$L/gstreamer-1.0"
+export GST_PLUGIN_PATH_1_0=""
+export GST_PLUGIN_SCANNER_1_0="$L/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner"
+export GIO_MODULE_DIR="$L/gio/modules"
+export GSETTINGS_SCHEMA_DIR="$U/share/glib-2.0/schemas"
+export XDG_DATA_DIRS="$U/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/wavedeck-appimage"
+mkdir -p "$CACHE" 2>/dev/null
+export GST_REGISTRY_1_0="$CACHE/gst-registry-@VERSION@.bin"
+
+# pixbuf loader cache holds absolute paths, so regenerate it for this mount point
+export GDK_PIXBUF_MODULEDIR="$L/gdk-pixbuf-2.0/2.10.0/loaders"
+export GDK_PIXBUF_MODULE_FILE="$CACHE/pixbuf-loaders-@VERSION@-$$.cache"
+"$L/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" > "$GDK_PIXBUF_MODULE_FILE" 2>/dev/null
+trap 'rm -f "$GDK_PIXBUF_MODULE_FILE"' EXIT
+trap 'kill -TERM "$child" 2>/dev/null' TERM INT HUP
+
+"$U/bin/python3.12" -s "$U/share/wavedeck/run.py" "$@" &
+child=$!
+wait "$child"
+rc=$?
+# wait again if we were interrupted by a forwarded signal
+kill -0 "$child" 2>/dev/null && wait "$child"
+exit $rc
