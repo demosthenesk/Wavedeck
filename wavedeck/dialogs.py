@@ -269,6 +269,12 @@ def preferences(app):
             theme.set_active(i)
     theme.connect('changed', lambda w: app.set_theme(w.get_active_text()))
     add('Theme', theme)
+    zoom = Gtk.ComboBoxText()
+    for z in app.ZOOMS:
+        zoom.append(str(z), '%d%%' % round(z * 100))
+    zoom.set_active_id(str(min(app.ZOOMS, key=lambda z: abs(z - app.scale))))
+    zoom.connect('changed', lambda w: app.set_scale(float(w.get_active_id())))
+    add('Size (zoom)', zoom)
 
     def check(label, key, cb=None):
         c = Gtk.CheckButton(label=label, active=bool(cfg[key]))
@@ -283,7 +289,6 @@ def preferences(app):
         grid.attach(c, 1, row[0], 1, 1)
         row[0] += 1
 
-    check('Double size', 'scale', lambda v: app.set_scale(2 if v else 1))
     check('Always on top', 'always_on_top', lambda v: app.set_on_top(v))
     check('Scroll song title', 'autoscroll')
     check('Show numbers in playlist', 'pl_numbers')

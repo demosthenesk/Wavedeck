@@ -33,7 +33,11 @@ class WavedeckApp(Gtk.Application):
         Gtk.Application.do_startup(self)
         self.cfg = Config()
         self.theme = Theme(self.cfg['theme'])
-        self.scale = 2 if self.cfg['scale'] == 2 else 1
+        try:
+            z = float(self.cfg.get('zoom', 1.5))
+        except (TypeError, ValueError):
+            z = 1.5
+        self.scale = min(3.0, max(1.0, z))
         self.engine = Engine()
         self.pl = Playlist()
         self.pl.shuffle = self.cfg['shuffle']
@@ -486,13 +490,24 @@ class WavedeckApp(Gtk.Application):
         self.main.set_shade(self.cfg['shade'])
         self.relayout()
 
+    ZOOMS = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
+
     def set_scale(self, s):
+        s = round(min(3.0, max(1.0, float(s))), 2)
+        if s != 2.0:
+            self.cfg['last_zoom'] = s
         self.scale = s
-        self.cfg['scale'] = s
+        self.cfg['zoom'] = s
         self.relayout()
+        self.set_feedback('ZOOM: %d%%' % round(s * 100), 1.2)
 
     def toggle_double(self):
-        self.set_scale(1 if self.scale == 2 else 2)
+        self.set_scale(self.cfg.get('last_zoom', 1.5) if self.scale == 2.0 else 2.0)
+
+    def zoom_step(self, d):
+        zs = self.ZOOMS
+        cur = min(range(len(zs)), key=lambda i: abs(zs[i] - self.scale))
+        self.set_scale(zs[max(0, min(len(zs) - 1, cur + d))])
 
     def set_on_top(self, v):
         self.cfg['always_on_top'] = v
@@ -959,7 +974,11 @@ class WavedeckApp(Gtk.Application):
                           None,
                           ('_Always on top', 'Ctrl+A', lambda: self.set_on_top(not c['always_on_top']),
                            c['always_on_top']),
-                          ('_Double size', 'Ctrl+D', self.toggle_double, self.scale == 2),
+                          ('_Zoom', [('%d%%' % round(z * 100), None, (lambda z=z: self.set_scale(z)),
+                                      abs(self.scale - z) < 0.01) for z in self.ZOOMS] + [
+                              None, ('Zoom _in', 'Ctrl++', lambda: self.zoom_step(1)),
+                              ('Zoom _out', 'Ctrl+-', lambda: self.zoom_step(-1))]),
+                          ('_Double size (200%)', 'Ctrl+D', self.toggle_double, self.scale == 2.0),
                           ('Window _shade', 'Ctrl+W', self.toggle_shade, c['shade']),
                           ('Scroll song _title', None, self._toggle_autoscroll, c['autoscroll']),
                           None,
@@ -1148,7 +1167,13 @@ class WavedeckApp(Gtk.Application):
             ('<Ctrl>a', None, self.select_all, pl_focus),
             ('<Ctrl><Alt>a', None, self.select_all, None),
             ('<Ctrl>i', 'Invert selection', self.pl.invert_selection, None),
-            ('<Ctrl>d', 'Double size', self.toggle_double, None),
+            ('<Ctrl>d', 'Double size (200%)', self.toggle_double, None),
+            ('<Ctrl>plus', 'Zoom in', lambda: self.zoom_step(1), None),
+            ('<Ctrl>equal', None, lambda: self.zoom_step(1), None),
+            ('<Ctrl>KP_Add', None, lambda: self.zoom_step(1), None),
+            ('<Ctrl>minus', 'Zoom out', lambda: self.zoom_step(-1), None),
+            ('<Ctrl>KP_Subtract', None, lambda: self.zoom_step(-1), None),
+            ('<Ctrl>0', 'Zoom 150%', lambda: self.set_scale(1.5), None),
             ('<Ctrl>w', 'Window shade', self.toggle_shade, None),
             ('<Alt>e', 'Show/hide playlist editor', self.toggle_pl_panel, None),
             ('<Alt>g', 'Show/hide equalizer', self.toggle_eq_panel, None),

@@ -11,7 +11,7 @@ PLAYLIST = os.path.join(DIR, 'playlist.m3u8')
 DEFAULTS = {
     'volume': 0.8, 'balance': 0.0, 'shuffle': False, 'repeat': False, 'manual_advance': False,
     'eq_enabled': True, 'eq_auto': False, 'eq_preamp': 0.0, 'eq_gains': [0.0] * 10,
-    'show_eq': True, 'show_pl': True, 'pl_height': 232, 'scale': 1, 'always_on_top': False,
+    'show_eq': True, 'show_pl': True, 'pl_height': 232, 'scale': 1, 'zoom': 1.5, 'last_zoom': 1.5, 'always_on_top': False,
     'time_remaining': False, 'vis_mode': 'spectrum', 'theme': 'Graphite Amber', 'autoscroll': True,
     'shade': False, 'pos': None, 'bookmarks': [], 'user_presets': {}, 'auto_presets': {},
     'default_preset': None, 'last_dir': None, 'current_index': -1, 'resume_pos': 0.0,

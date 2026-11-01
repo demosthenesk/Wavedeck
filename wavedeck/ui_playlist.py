@@ -7,8 +7,8 @@ from .playlist import fmt_time
 
 LX, LY, LW = 7, 17, 252
 SBX, SBW = 261, 8
-ROW = 11
-FONT = 7.5
+ROW = 12
+FONT = 8
 BOTTOM = 38
 MIN_H = 116
 
@@ -136,7 +136,7 @@ class PlaylistPanel(Panel):
         info = '%s%s/%s%s' % (fmt_time(stot) if sel else '0:00', '+' if sel and sunk else '',
                              fmt_time(tot), '+' if unk and pl.items else '')
         T.bevel(cr, 126, by + 3, 106, 11, th['lcd'], th['body_hi'], th['body_lo'], inset=True)
-        T.text(cr, info, 179, by + 4.5, 6.5, th['lcd_fg'], mono=True, align='center')
+        T.text(cr, info, 179, by + 4.5, 7, th['lcd_fg'], mono=True, align='center')
         e = a.engine
         tt = ''
         if e.state != 'stopped':

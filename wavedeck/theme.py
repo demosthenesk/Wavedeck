@@ -70,8 +70,11 @@ def rgba(cr, c, alpha=None):
 
 def rect(cr, x, y, w, h, c):
     rgba(cr, c)
+    aa = cr.get_antialias()
+    cr.set_antialias(cairo.ANTIALIAS_NONE)
     cr.rectangle(x, y, w, h)
     cr.fill()
+    cr.set_antialias(aa)
 
 
 def bevel(cr, x, y, w, h, face, hi, lo, inset=False):

@@ -71,10 +71,10 @@ class MainPanel(Panel):
                                       context=lambda ev: a.popup_menu('next', ev)))
         self.b_eject = self.add(Button(127, 87, 22, 16, 'eject', on_click=a.eject_clicked, size=8,
                                        context=lambda ev: a.popup_menu('eject', ev)))
-        self.b_shuf = self.add(Button(157, 89, 44, 13, label='SHUFFLE', size=6, on_click=lambda m: a.toggle_shuffle(),
+        self.b_shuf = self.add(Button(157, 89, 44, 13, label='SHUFFLE', size=6.5, on_click=lambda m: a.toggle_shuffle(),
                                       active=lambda: a.cfg['shuffle'],
                                       context=lambda ev: a.popup_menu('shuffle', ev)))
-        self.b_rep = self.add(Button(203, 89, 32, 13, label='REPEAT', size=5.5, on_click=lambda m: a.toggle_repeat(),
+        self.b_rep = self.add(Button(203, 89, 36, 13, label='REPEAT', size=6, on_click=lambda m: a.toggle_repeat(),
                                      active=lambda: a.cfg['repeat'],
                                      context=lambda ev: a.popup_menu('repeat', ev)))
         self.b_logo = self.add(Button(241, 86, 26, 18, 'logo', on_click=lambda m: a.about(), flat=True, size=9))
@@ -211,12 +211,12 @@ class MainPanel(Panel):
         kbps, khz, ch = a.stream_info()
         T.bevel(cr, 108, 43, 24, 11, th['lcd'], th['body_hi'], th['body_lo'], inset=True)
         T.text(cr, kbps, 130, 44.5, 7, th['lcd_fg'], mono=True, align='right')
-        T.text(cr, 'kbps', 134, 45, 6, th['text'])
+        T.text(cr, 'kbps', 134, 44.5, 6.5, th['text'])
         T.bevel(cr, 156, 43, 18, 11, th['lcd'], th['body_hi'], th['body_lo'], inset=True)
         T.text(cr, khz, 172, 44.5, 7, th['lcd_fg'], mono=True, align='right')
-        T.text(cr, 'kHz', 177, 45, 6, th['text'])
-        T.text(cr, 'mono', 205, 45, 6, th['lcd_fg'] if ch == 1 else th['body_hi'], bold=ch == 1)
-        T.text(cr, 'stereo', 232, 45, 6, th['lcd_fg'] if ch and ch >= 2 else th['body_hi'], bold=bool(ch and ch >= 2))
+        T.text(cr, 'kHz', 177, 44.5, 6.5, th['text'])
+        T.text(cr, 'mono', 203, 44.5, 6.5, th['lcd_fg'] if ch == 1 else th['body_hi'], bold=ch == 1)
+        T.text(cr, 'stereo', 231, 44.5, 6.5, th['lcd_fg'] if ch and ch >= 2 else th['body_hi'], bold=bool(ch and ch >= 2))
         # separators
         T.rect(cr, 6, 84, PANEL_W - 12, 1, th['body_lo'])
         T.rect(cr, 6, 85, PANEL_W - 12, 1, th['body_hi'])

@@ -70,7 +70,8 @@ class Button(Ctl):
             s = self.size or min(self.w, self.h) * 0.5
             T.icon(cr, self.glyph, self.x + self.w / 2.0 + ox, self.y + self.h / 2.0 + oy, s, col)
         if self.label:
-            T.text(cr, self.label, self.x + self.w / 2.0 + ox, self.y + (self.h - (self.size or 7)) / 2.0 - 1 + oy,
+            cx = self.x + self.w / 2.0 + (2.5 if self.active is not None else 0)
+            T.text(cr, self.label, cx + ox, self.y + (self.h - (self.size or 7)) / 2.0 - 1 + oy,
                    self.size or 7, col, bold=True, align='center')
         if self.active is not None:
             # little LED

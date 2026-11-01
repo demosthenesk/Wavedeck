@@ -13,6 +13,31 @@ bash install.sh          # installs into ~/.local, asks for sudo only if a GStre
 
 To try it without installing, run `python3 run.py [files or folders]`. To remove it, run `bash uninstall.sh`.
 
+### AppImage
+
+Each release is also built as a single self-contained AppImage. It bundles Python 3.12, PyGObject, GTK 3 and GStreamer with its MP3/FLAC/Ogg/Opus/AAC/WMA/APE codecs. Releases are stored one folder per version:
+
+```
+appimages/<version>/Wavedeck-<version>-x86_64.AppImage   (+ .sha256)
+```
+
+To run one:
+
+```bash
+chmod +x Wavedeck-1.1.0-x86_64.AppImage
+./Wavedeck-1.1.0-x86_64.AppImage ~/Music
+```
+
+To build a new release on Ubuntu 24.04:
+1. Bump `__version__` in `wavedeck/__init__.py`.
+2. Add an entry to `CHANGELOG.md`.
+3. Run:
+   ```bash
+   bash packaging/build-appimage.sh      # writes ../appimages/<version>/
+   ```
+
+The script installs any missing build packages with apt, downloads `appimagetool` into `packaging/tools/` on first use, collects the library closure (skipping the libraries listed in `packaging/excludelist`, which every desktop system already has) and packs the AppImage with zstd. Set `OUT_ROOT=/other/dir` to write somewhere else.
+
 Dependencies (installed automatically if missing): `python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav`.
 
 ## Usage
@@ -84,6 +109,7 @@ These match the original player. Press F1 inside the app for the full list.
 | Shift+V / Ctrl+V | fade-out stop / stop after current | Ctrl+Z / Ctrl+B | start / end of list |
 | Num 1 / Num 3 | 10 tracks back / forward | Ctrl+T | elapsed or remaining time |
 | Alt+E / Alt+G | playlist / equalizer | Ctrl+D / Ctrl+W / Ctrl+A | double size / shade / always on top |
+| Ctrl+ + / Ctrl+ − / Ctrl+0 | zoom in / out / reset to 150% | Options → Zoom | 100–300% (default 150%) |
 | Alt+3 | file info | Ctrl+P | preferences |
 | Del / Ctrl+Del / Ctrl+Shift+Del | remove / crop / clear | Ctrl+Shift+1/2/3, Ctrl+R, Ctrl+Shift+R | sort, reverse, randomize |
 | Ctrl+N / Ctrl+O / Ctrl+S | new / open / save playlist | Ctrl+Alt+B / Ctrl+Alt+I | bookmark / edit bookmarks |

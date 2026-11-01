@@ -99,9 +99,9 @@ class EqPanel(Panel):
         cr.stroke()
         # labels under sliders
         ly = SL_Y + SL_H + 3
-        T.text(cr, 'PRE', 24, ly, 6, th['text'], bold=True, align='center')
+        T.text(cr, 'PRE', 24, ly, 6.5, th['text'], bold=True, align='center')
         for i, lab in enumerate(EQ_LABELS):
-            T.text(cr, lab, BAND_X0 + i * BAND_STEP + 6, ly, 6, th['text'], bold=True, align='center')
+            T.text(cr, lab, BAND_X0 + i * BAND_STEP + 6, ly, 6.5, th['text'], bold=True, align='center')
         # tick marks
         for i in range(10):
             x = BAND_X0 + i * BAND_STEP + 6
