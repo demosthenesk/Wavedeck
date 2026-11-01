@@ -1,44 +1,76 @@
-# Wavedeck
+# Wavedeck 1.1.0 — a classic three-panel audio player for Linux
 
-A native Linux audio player (Ubuntu 24.04, GTK 3, GStreamer, Python 3) that works like the classic three-panel desktop player: a compact main window, a 10-band graphic equalizer and a playlist editor, docked together in one window.
+Wavedeck is a native Linux audio player (GTK 3, GStreamer, Python 3) that works like the classic three-panel desktop player: a compact main window, a 10-band graphic equalizer and a playlist editor, docked together in one window. It ships as a single AppImage for Ubuntu 24.04 and other recent x86_64 distributions.
+
+**Download:** the latest AppImage is on the [Releases](https://github.com/demosthenesk/Wavedeck/releases/latest) page.
+
+![Wavedeck at 150% zoom: main panel with spectrum analyser and seven-segment time, 10-band equalizer with its response curve, and the playlist editor](docs/screenshots/main.png)
 
 It was built clean-room from a behaviour map of Winamp 5.9.2. That map came from REA's static inspection of the installed `winamp.exe`: its resource tree, menus, accelerator tables and string tables. No Winamp code, bitmaps or skin artwork are used. All graphics are drawn in code. Wavedeck is not affiliated with Winamp or its owners.
 
+## Screenshots
+
+**Four built-in themes:** Graphite Amber, Midnight Teal (with the oscilloscope), Phosphor Green and Paper Light.
+
+![The four themes side by side: Graphite Amber, Midnight Teal, Phosphor Green and Paper Light](docs/screenshots/themes.png)
+
+| Main menu (Options submenu) | EQ presets |
+|---|---|
+| ![Main menu with the Options submenu open: preferences, themes, time mode, always on top, zoom, double size, window shade, repeat, shuffle](docs/screenshots/main-menu.png) | ![Equalizer PRESETS menu with the Load submenu listing the built-in presets](docs/screenshots/eq-presets.png) |
+
+**Jump to file (J):** type to filter the playlist, then Enter plays the track or *Play next* queues it.
+
+![Jump to file dialog filtering the playlist for "noise"](docs/screenshots/jump-to-file.png)
+
+**Window shade (Ctrl+W, or double-click the title bar):** the player shrinks to one strip with the title, transport buttons and time.
+
+![Window shade mode: a single strip with the scrolling title, mini transport buttons and time](docs/screenshots/shade.png)
+
+*The screenshots use generated test-signal tracks.*
+
 ## Install
 
+### AppImage (recommended)
+
+1. Download `Wavedeck-<version>-x86_64.AppImage` from [Releases](https://github.com/demosthenesk/Wavedeck/releases/latest). Each release also has a `.sha256` checksum.
+2. Make it executable and run it:
+
+   ```bash
+   chmod +x Wavedeck-1.1.0-x86_64.AppImage
+   ./Wavedeck-1.1.0-x86_64.AppImage ~/Music
+   ```
+
+The AppImage bundles Python 3.12, PyGObject, GTK 3 and GStreamer with its MP3/FLAC/Ogg/Opus/AAC/WMA/APE/ALAC codecs, so nothing needs installing on Ubuntu 24.04. glibc, the graphics stack and fonts come from your system.
+
+### From source
+
 ```bash
-cd wavedeck
+git clone https://github.com/demosthenesk/Wavedeck.git
+cd Wavedeck
 bash install.sh          # installs into ~/.local, asks for sudo only if a GStreamer/GTK package is missing
 ```
 
 To try it without installing, run `python3 run.py [files or folders]`. To remove it, run `bash uninstall.sh`.
 
-### AppImage
+Dependencies (installed automatically if missing): `python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav`.
 
-Each release is also built as a single self-contained AppImage. It bundles Python 3.12, PyGObject, GTK 3 and GStreamer with its MP3/FLAC/Ogg/Opus/AAC/WMA/APE codecs. Releases are stored one folder per version:
+### Building the AppImage
 
-```
-appimages/<version>/Wavedeck-<version>-x86_64.AppImage   (+ .sha256)
-```
-
-To run one:
-
-```bash
-chmod +x Wavedeck-1.1.0-x86_64.AppImage
-./Wavedeck-1.1.0-x86_64.AppImage ~/Music
-```
-
-To build a new release on Ubuntu 24.04:
+On Ubuntu 24.04:
 1. Bump `__version__` in `wavedeck/__init__.py`.
 2. Add an entry to `CHANGELOG.md`.
 3. Run:
    ```bash
-   bash packaging/build-appimage.sh      # writes ../appimages/<version>/
+   bash packaging/build-appimage.sh      # writes ../appimages/<version>/Wavedeck-<version>-x86_64.AppImage
    ```
 
-The script installs any missing build packages with apt, downloads `appimagetool` into `packaging/tools/` on first use, collects the library closure (skipping the libraries listed in `packaging/excludelist`, which every desktop system already has) and packs the AppImage with zstd. Set `OUT_ROOT=/other/dir` to write somewhere else.
+The script:
+- installs any missing build packages with apt;
+- downloads `appimagetool` into `packaging/tools/` on first use;
+- collects the library closure, skipping the libraries listed in `packaging/excludelist` (every desktop system already has them);
+- packs the AppImage with zstd.
 
-Dependencies (installed automatically if missing): `python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav`.
+Set `OUT_ROOT=/other/dir` to write somewhere else.
 
 ## Usage
 
@@ -66,7 +98,8 @@ Only one instance runs at a time. Later calls are passed to the open window. You
   - Shift+Prev/Next skip 5 s.
   - Eject opens a file, Shift+Eject a folder, Ctrl+Eject a URL.
 - Shuffle, repeat and manual playlist advance.
-- EQ and PL toggles, window shade (double-click the title bar), double size, always on top.
+- EQ and PL toggles, window shade (double-click the title bar), always on top.
+- Zoom from 100% to 300% (default 150%) from Options → Zoom, Preferences, or Ctrl+Plus / Ctrl+Minus. Ctrl+D toggles 200%.
 - Right-click context menus on every element.
 
 **Equalizer**
