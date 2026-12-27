@@ -18,6 +18,7 @@ from .theme import Theme, THEMES
 from .ui_main import MainPanel
 from .ui_eq import EqPanel
 from .ui_playlist import PlaylistPanel
+from . import milkdrop as MD
 
 APP_ID = 'io.github.wavedeck.Wavedeck'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +50,7 @@ class WavedeckApp(Gtk.Application):
         self.error_streak = 0
         self._menu = None
         self._ticks = 0
+        self.milkdrop = None
         self._build_window()
         self.engine.connect('state', self._on_state)
         self.engine.connect('track-started', self._on_track_started)
@@ -80,6 +82,10 @@ class WavedeckApp(Gtk.Application):
             if a in ('--play-pause', '--next', '--prev', '--stop'):
                 {'--play-pause': self.pause_toggle_or_play, '--next': self.next_track,
                  '--prev': self.prev_track, '--stop': self.stop}[a]()
+                continue
+            if a == '--milkdrop':
+                if not self.milkdrop:
+                    GLib.idle_add(lambda: (self.toggle_milkdrop(), False)[1])
                 continue
             if a.startswith('-'):
                 continue
@@ -160,6 +166,9 @@ class WavedeckApp(Gtk.Application):
             print('Could not save session:', ex, file=sys.stderr)
 
     def quit_app(self):
+        if self.milkdrop:
+            self.milkdrop.destroy()
+            self.milkdrop = None
         self.save_session()
         self.engine.stop()
         self.quit()
@@ -270,7 +279,70 @@ class WavedeckApp(Gtk.Application):
         self.main.marquee_off = 0
         if self.mpris:
             self.mpris.new_track()
+        if self.milkdrop and e is not None:
+            self.milkdrop.track_changed(self.marquee_text())
         self.redraw()
+
+    # ================================================================ MilkDrop
+    def toggle_milkdrop(self):
+        if self.milkdrop:
+            w, self.milkdrop = self.milkdrop, None
+            w.destroy()
+            self.engine.pcm_sink = None
+            return
+        if not MD.available():
+            self.error_box('MilkDrop is unavailable', MD.library_error() or 'libprojectM-4 could not be loaded.')
+            return
+        self.milkdrop = MD.MilkDropWindow(self)
+
+    def milkdrop_settings(self):
+        changed, folder_changed = MD.settings_dialog(self)
+        if changed and self.milkdrop:
+            self.milkdrop.settings_changed(folder_changed)
+
+    def milkdrop_choose(self):
+        if not self.milkdrop:
+            self.toggle_milkdrop()
+        md = self.milkdrop
+        if not md:
+            return
+        if not md.presets:
+            self.set_feedback('MILKDROP: NO PRESETS LOADED YET', 2)
+            return
+        path = MD.ChoosePresetDialog(md, md.presets, md.folder,
+                                     md.presets[md.index] if md.index >= 0 else None).pick()
+        if path:
+            md.choose(path)
+
+    def _milkdrop_do(self, name):
+        md = self.milkdrop
+        if md:
+            {'next': lambda: md.next(True), 'hard': lambda: md.next(False), 'prev': md.previous,
+             'random': md.toggle_random, 'lock': md.toggle_lock, 'full': md.toggle_fullscreen}[name]()
+
+    def _milkdrop_duration(self, v):
+        self.cfg['milkdrop_duration'] = v
+        if self.milkdrop:
+            self.milkdrop.apply_settings()
+
+    def _milkdrop_spec(self):
+        c = self.cfg
+        return [('_Next preset', 'N / Space', lambda: self._milkdrop_do('next')),
+                ('Next preset (_hard cut)', 'H', lambda: self._milkdrop_do('hard')),
+                ('_Previous preset', 'P', lambda: self._milkdrop_do('prev')),
+                ('_Choose preset...', 'Ctrl+K', self.milkdrop_choose),
+                None,
+                ('_Random order', 'R', lambda: self._milkdrop_do('random'), c.get('milkdrop_random', True)),
+                ('_Lock current preset', 'L', lambda: self._milkdrop_do('lock'), c.get('milkdrop_locked', False)),
+                ('Change preset _every', [('%s' % ('never' if v == 0 else '%d seconds' % v), None,
+                                          (lambda v=v: self._milkdrop_duration(v)),
+                                          int(c.get('milkdrop_duration', 20)) == v) for v in MD.DURATIONS]),
+                None,
+                ('_Fullscreen', 'F', lambda: self._milkdrop_do('full')),
+                ('_Settings...', 'Alt+K', self.milkdrop_settings),
+                ('<< _Get more presets! >>', None, lambda: self._launch(MD.PRESET_COLLECTION_URL)),
+                None,
+                ('_Close MilkDrop', 'Ctrl+Shift+K', self.toggle_milkdrop)]
 
     def play(self):
         st = self.engine.state
@@ -1007,7 +1079,13 @@ class WavedeckApp(Gtk.Application):
             ('_Visualization', [('_Spectrum analyser', None, lambda: self._set_vis('spectrum'),
                                  c['vis_mode'] == 'spectrum'),
                                 ('_Oscilloscope', None, lambda: self._set_vis('scope'), c['vis_mode'] == 'scope'),
-                                ('O_ff', None, lambda: self._set_vis('off'), c['vis_mode'] == 'off')]),
+                                ('O_ff', None, lambda: self._set_vis('off'), c['vis_mode'] == 'off'),
+                                None,
+                                ('_MilkDrop', 'Ctrl+Shift+K', self.toggle_milkdrop, bool(self.milkdrop)),
+                                ('_Choose MilkDrop preset...', 'Ctrl+K', self.milkdrop_choose),
+                                ('MilkDrop _settings...', 'Alt+K', self.milkdrop_settings),
+                                ('<< Get more MilkDrop _presets! >>', None,
+                                 lambda: self._launch(MD.PRESET_COLLECTION_URL))]),
             ('_Themes', themes),
             None,
             ('Keyboard _shortcuts', 'F1', self.shortcuts),
@@ -1070,6 +1148,7 @@ class WavedeckApp(Gtk.Application):
             'eqbtn': lambda: [('Graphic e_qualizer', 'Alt+G', self.toggle_eq_panel, c['show_eq'])],
             'plbtn': lambda: [('Playlist _editor', 'Alt+E', self.toggle_pl_panel, c['show_pl'])],
             'eq_on': lambda: [('_EQ enabled', 'N', self.toggle_eq_enabled, c['eq_enabled'])],
+            'milkdrop': self._milkdrop_spec,
             'eq_auto': lambda: [('EQ _auto-loading enabled', 'A', self.toggle_eq_auto, c['eq_auto'])],
             'presets': self._preset_spec,
             'pl_add': lambda: [('Add _file(s)...', 'L', lambda: self.open_files(False)),
@@ -1105,13 +1184,13 @@ class WavedeckApp(Gtk.Application):
                                ('Explore item(s) _folder', 'Ctrl+F', self.explore_folder)],
         }
         spec = specs[name]()
-        self._popup(self._menu_from(spec), ev)
+        self._popup(self._menu_from(spec), ev, self.milkdrop if name == 'milkdrop' else None)
 
     def popup_main_menu(self, ev):
         self._popup(self._menu_from(self._main_spec()), ev)
 
-    def _popup(self, menu, ev):
-        menu.attach_to_widget(self.win, None)
+    def _popup(self, menu, ev, attach=None):
+        menu.attach_to_widget(attach or self.win, None)
         menu.show_all()
         self._menu = menu
         if ev is None and Gtk.get_current_event() is None:
@@ -1168,6 +1247,9 @@ class WavedeckApp(Gtk.Application):
             ('<Ctrl><Alt>a', None, self.select_all, None),
             ('<Ctrl>i', 'Invert selection', self.pl.invert_selection, None),
             ('<Ctrl>d', 'Double size (200%)', self.toggle_double, None),
+            ('<Ctrl><Shift>k', 'MilkDrop visualizer on/off', self.toggle_milkdrop, None),
+            ('<Ctrl>k', 'Choose MilkDrop preset', self.milkdrop_choose, None),
+            ('<Alt>k', 'MilkDrop settings', self.milkdrop_settings, None),
             ('<Ctrl>plus', 'Zoom in', lambda: self.zoom_step(1), None),
             ('<Ctrl>equal', None, lambda: self.zoom_step(1), None),
             ('<Ctrl>KP_Add', None, lambda: self.zoom_step(1), None),

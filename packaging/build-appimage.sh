@@ -91,6 +91,23 @@ for lib in libgtk-3.so.0 libgdk-3.so.0 libgdk_pixbuf-2.0.so.0 libpango-1.0.so.0 
            libcairo-gobject.so.2 librsvg-2.so.2; do
   if [ -f "$SYS/$lib" ]; then cp "$SYS/$lib" "$L/$lib"; ROOTS+=("$L/$lib"); fi
 done
+# ---- libprojectM 4 (MilkDrop renderer, LGPL-2.1) --------------------------------------------
+# Built by packaging/projectm/build-projectm.sh (upstream release + packaging/projectm/*.patch).
+PROJECTM_PREFIX="${PROJECTM_PREFIX:-$(cd "$SRC/.." && pwd)/Claude Enviroment/deps/prefix}"
+PMLIB="$(ls "$PROJECTM_PREFIX"/lib/libprojectM-4.so.4.* 2>/dev/null | head -1 || true)"
+if [ -n "$PMLIB" ]; then
+  cp "$PMLIB" "$L/libprojectM-4.so.4"
+  ROOTS+=("$L/libprojectM-4.so.4")
+  mkdir -p "$U/share/doc/libprojectm"
+  cp "$PK/projectm/"*.patch "$PK/projectm/README.md" "$U/share/doc/libprojectm/"
+  [ -f "$PROJECTM_PREFIX/share/doc/libprojectm/LICENSE.txt" ] && \
+    cp "$PROJECTM_PREFIX/share/doc/libprojectm/"* "$U/share/doc/libprojectm/" || \
+    cp "$PK/projectm/LICENSE.txt" "$U/share/doc/libprojectm/"
+  echo ">> bundled $(basename "$PMLIB")"
+else
+  echo "WARNING: libprojectM-4 not found in $PROJECTM_PREFIX - the MilkDrop window will be unavailable." >&2
+  echo "         Build it with: bash packaging/projectm/build-projectm.sh" >&2
+fi
 python3 "$PK/collect_libs.py" "$L" "$PK/excludelist" "${ROOTS[@]}"
 
 # ---- precompile python ----------------------------------------------------------------
@@ -107,6 +124,9 @@ cp "$SRC/wavedeck/data/wavedeck-256.png" "$APPDIR/wavedeck.png"
 cp "$SRC/wavedeck/data/wavedeck-256.png" "$U/share/icons/hicolor/256x256/apps/wavedeck.png"
 cp "$SRC/wavedeck/data/wavedeck.svg" "$U/share/icons/hicolor/scalable/apps/wavedeck.svg"
 desktop-file-validate "$APPDIR/wavedeck.desktop" || true
+
+# every user must be able to read the AppDir (source files may be private 0600)
+chmod -R a+rX "$APPDIR"
 
 # ---- pack ----------------------------------------------------------------------------
 mkdir -p "$OUT_DIR"

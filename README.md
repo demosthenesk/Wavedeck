@@ -1,4 +1,4 @@
-# Wavedeck 1.1.0 — a classic three-panel audio player for Linux
+# Wavedeck 1.2.0 — a classic three-panel audio player for Linux
 
 Wavedeck is a native Linux audio player (GTK 3, GStreamer, Python 3) that works like the classic three-panel desktop player: a compact main window, a 10-band graphic equalizer and a playlist editor, docked together in one window. It ships as a single AppImage for Ubuntu 24.04 and other recent x86_64 distributions.
 
@@ -22,6 +22,10 @@ It was built clean-room from a behaviour map of Winamp 5.9.2. That map came from
 
 ![Jump to file dialog filtering the playlist for "noise"](docs/screenshots/jump-to-file.png)
 
+**MilkDrop visualizer (Ctrl+Shift+K):** plays MilkDrop 2 presets to the music. Shown here with *Wavedeck - Ion Storm*, one of the bundled sample presets.
+
+![The MilkDrop window playing the bundled sample preset Wavedeck - Ion Storm next to the player](docs/screenshots/milkdrop.png)
+
 **Window shade (Ctrl+W, or double-click the title bar):** the player shrinks to one strip with the title, transport buttons and time.
 
 ![Window shade mode: a single strip with the scrolling title, mini transport buttons and time](docs/screenshots/shade.png)
@@ -36,8 +40,8 @@ It was built clean-room from a behaviour map of Winamp 5.9.2. That map came from
 2. Make it executable and run it:
 
    ```bash
-   chmod +x Wavedeck-1.1.0-x86_64.AppImage
-   ./Wavedeck-1.1.0-x86_64.AppImage ~/Music
+   chmod +x Wavedeck-1.2.0-x86_64.AppImage
+   ./Wavedeck-1.2.0-x86_64.AppImage ~/Music
    ```
 
 The AppImage bundles Python 3.12, PyGObject, GTK 3 and GStreamer with its MP3/FLAC/Ogg/Opus/AAC/WMA/APE/ALAC codecs, so nothing needs installing on Ubuntu 24.04. glibc, the graphics stack and fonts come from your system.
@@ -78,6 +82,7 @@ Set `OUT_ROOT=/other/dir` to write somewhere else.
 wavedeck song.mp3 ~/Music/Album      # replace the playlist and play
 wavedeck --enqueue more.flac         # add to the running player
 wavedeck --play-pause | --next | --prev | --stop
+wavedeck --milkdrop                  # open the MilkDrop visualizer window
 ```
 
 Only one instance runs at a time. Later calls are passed to the open window. You can also drag files or folders onto the main panel to play them, or onto the playlist to add them at the drop point. Media keys and the GNOME media controls work through MPRIS.
@@ -128,6 +133,14 @@ Only one instance runs at a time. Later calls are passed to the open window. You
 - Internet radio streams with buffering.
 - The playlist, position and settings are restored at the next start.
 
+**MilkDrop visualizer**
+- A separate window that plays MilkDrop 2 presets (`.milk`) to the music Wavedeck is playing. Open it with Visualization > MilkDrop or Ctrl+Shift+K.
+- Rendering is done by libprojectM, which is bundled in the AppImage: nothing to install.
+- 10 original sample presets are included. For thousands more, download the [MilkDrop 2 preset collection on archive.org](https://archive.org/details/Milkdrop252kPresetCollection.7z) (also linked from the MilkDrop settings and from *Get more presets!* in the menus), unpack it, then open MilkDrop settings (Alt+K or right-click > Settings…) and pick its preset folder. A `textures` folder next to it is found automatically, or you can set one.
+- Large collections work: the list of 50,000+ presets loads in the background, and *Choose preset…* (Ctrl+K) searches it as you type.
+- Keys (as in Winamp's MilkDrop): N or Space next preset (blend), H hard cut, P or Backspace previous, R random/in order, L lock the current preset, F or Alt+Enter fullscreen (or double-click), F1 key help, Esc leaves fullscreen or closes. The player's own keys (Z X C V B…) keep working in the MilkDrop window.
+- Settings: preset duration (or never), blend time, hard cuts on loud beats, mesh size, frame rate, render resolution, and whether preset and song names are shown.
+
 **Themes:** Graphite Amber, Midnight Teal, Phosphor Green and Paper Light (Options → Themes).
 
 ## Keyboard shortcuts
@@ -144,13 +157,14 @@ These match the original player. Press F1 inside the app for the full list.
 | Alt+E / Alt+G | playlist / equalizer | Ctrl+D / Ctrl+W / Ctrl+A | double size / shade / always on top |
 | Ctrl+ + / Ctrl+ − / Ctrl+0 | zoom in / out / reset to 150% | Options → Zoom | 100–300% (default 150%) |
 | Alt+3 | file info | Ctrl+P | preferences |
+| Ctrl+Shift+K | MilkDrop window on/off | Ctrl+K / Alt+K | choose MilkDrop preset / MilkDrop settings |
 | Del / Ctrl+Del / Ctrl+Shift+Del | remove / crop / clear | Ctrl+Shift+1/2/3, Ctrl+R, Ctrl+Shift+R | sort, reverse, randomize |
 | Ctrl+N / Ctrl+O / Ctrl+S | new / open / save playlist | Ctrl+Alt+B / Ctrl+Alt+I | bookmark / edit bookmarks |
 
 ## Not included (yet)
 
 - Loading `.wsz` skins.
-- Visualization plug-ins.
+- Winamp visualization plug-ins (`vis_*.dll`); MilkDrop presets are supported through the built-in MilkDrop window.
 - The video window.
 - The media library.
 - Tag editing.
@@ -162,5 +176,9 @@ On GNOME Wayland, the compositor ignores "always on top" and the saved window po
 - Settings: `~/.config/wavedeck/config.json`
 - Last playlist: `~/.config/wavedeck/playlist.m3u8`
 - To force an output (for example PipeWire), set `WAVEDECK_AUDIOSINK=pipewiresink`.
+
+## Third-party software
+
+The AppImage bundles [libprojectM](https://github.com/projectM-visualizer/projectm) 4.1.8 for the MilkDrop window. It is licensed under the GNU LGPL v2.1, ships as a separate shared library, and carries one small patch (`packaging/projectm/`, rebuild with `packaging/projectm/build-projectm.sh`). Its license and the patch are inside the AppImage under `usr/share/doc/libprojectm/`. The AppImage also contains GTK, GStreamer, Python and their libraries, each under its own license.
 
 License: MIT.

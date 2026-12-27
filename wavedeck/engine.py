@@ -101,6 +101,7 @@ class Engine(GObject.Object):
         self.spectrum = [-80.0] * SPECTRUM_BANDS
         self.scope = [0.0] * 128
         self.next_uri_cb = None        # called from streaming thread -> uri or None
+        self.pcm_sink = None           # callable(bytes of interleaved stereo float32), streaming thread
         self.gapless_pending = False
         self.tags = {}
         self.rate = 0
@@ -235,6 +236,9 @@ class Engine(GObject.Object):
         ok, mi = buf.map(Gst.MapFlags.READ)
         if ok:
             try:
+                sink = self.pcm_sink
+                if sink is not None:
+                    sink(bytes(mi.data))       # whole buffer for the MilkDrop visualizer
                 n = min(len(mi.data), 8 * 512)
                 a = array.array('f')
                 a.frombytes(bytes(mi.data[:n - (n % 8)]))

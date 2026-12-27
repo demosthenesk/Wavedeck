@@ -16,6 +16,10 @@ DEFAULTS = {
     'shade': False, 'pos': None, 'bookmarks': [], 'user_presets': {}, 'auto_presets': {},
     'default_preset': None, 'last_dir': None, 'current_index': -1, 'resume_pos': 0.0,
     'resume': True, 'pl_numbers': True, 'fade_seconds': 2.0,
+    'milkdrop_presets': '', 'milkdrop_textures': '', 'milkdrop_duration': 20, 'milkdrop_softcut': 3.0,
+    'milkdrop_mesh': '64x48', 'milkdrop_fps': 60, 'milkdrop_random': True, 'milkdrop_hardcuts': False,
+    'milkdrop_names': True, 'milkdrop_locked': False, 'milkdrop_last': '', 'milkdrop_size': [720, 450],
+    'milkdrop_quality': 1.0,
 }
 
 
