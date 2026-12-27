@@ -2,7 +2,7 @@
 # Build a self-contained Wavedeck AppImage (Python 3.12 + PyGObject + GTK 3 + GStreamer bundled).
 #
 # Run on Ubuntu 24.04 (x86_64). Output goes to  $OUT_ROOT/<version>/Wavedeck-<version>-x86_64.AppImage
-# OUT_ROOT defaults to ../../appimages relative to this source tree (i.e. /mnt/STORE/REA/WINAMP/appimages).
+# OUT_ROOT defaults to ../Releases next to this source tree (i.e. /mnt/STORE/REA/WINAMP/Releases).
 #
 #   bash packaging/build-appimage.sh            # build
 #   OUT_ROOT=/some/dir bash packaging/build-appimage.sh
@@ -11,7 +11,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 PK="$SRC/packaging"
 VERSION="$(sed -n "s/^__version__ = '\(.*\)'/\1/p" "$SRC/wavedeck/__init__.py")"
-OUT_ROOT="${OUT_ROOT:-$(cd "$SRC/.." && pwd)/appimages}"
+OUT_ROOT="${OUT_ROOT:-$(cd "$SRC/.." && pwd)/Releases}"
 OUT_DIR="$OUT_ROOT/$VERSION"
 WORK="${WORK:-$(mktemp -d /tmp/wavedeck-appimage.XXXXXX)}"
 APPDIR="$WORK/AppDir"

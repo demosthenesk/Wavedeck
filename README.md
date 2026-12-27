@@ -61,7 +61,7 @@ On Ubuntu 24.04:
 2. Add an entry to `CHANGELOG.md`.
 3. Run:
    ```bash
-   bash packaging/build-appimage.sh      # writes ../appimages/<version>/Wavedeck-<version>-x86_64.AppImage
+   bash packaging/build-appimage.sh      # writes ../Releases/<version>/Wavedeck-<version>-x86_64.AppImage
    ```
 
 The script:
