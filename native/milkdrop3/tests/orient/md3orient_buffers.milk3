@@ -1,0 +1,27 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=3
+PSVERSION_WARP=3
+PSVERSION_COMP=3
+[preset00]
+fDecay=1.0
+bufA_format=16
+bufA_1=`void mainImage(out vec4 fragColor, in vec2 fragCoord)
+bufA_2=`{
+bufA_3=`    vec2 uv = fragCoord / iResolution.xy;
+bufA_4=`    // red grows to the right, green grows UP (Shadertoy origin bottom-left); blue square near the bottom-left corner
+bufA_5=`    float sq = step(uv.x, 0.2) * step(uv.y, 0.2);
+bufA_6=`    fragColor = vec4(uv.x, uv.y, sq, 1.0);
+bufA_7=`}
+bufB_1=`shader_body
+bufB_2=`{
+bufB_3=`    // MilkDrop style: uv origin top-left; white square near the top-right corner
+bufB_4=`    ret = step(0.8, uv.x) * step(uv.y, 0.2);
+bufB_5=`}
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    ret = 0;
+warp_4=`}
+comp_1=`shader_body
+comp_2=`{
+comp_3=`    ret = tex2D(sampler_bufA, uv).xyz + tex2D(sampler_bufB, uv).xyz;
+comp_4=`}

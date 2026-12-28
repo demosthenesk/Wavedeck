@@ -80,6 +80,19 @@ cp $SYS/gio/modules/libdconfsettings.so $SYS/gio/modules/libgiognutls.so "$L/gio
 cp /usr/share/glib-2.0/schemas/org.gtk.Settings.*.gschema.xml "$U/share/glib-2.0/schemas/"
 glib-compile-schemas "$U/share/glib-2.0/schemas"
 
+# ---- GtkSourceView 4 data (MilkDrop 3 preset editor: def.lang for the generated MilkDrop languages,
+#      the style schemes; LGPL-2.1+) --------------------------------------------------------
+if [ -d /usr/share/gtksourceview-4 ]; then
+  mkdir -p "$U/share/gtksourceview-4/language-specs" "$U/share/gtksourceview-4/styles" "$U/share/doc/gtksourceview-4"
+  cp /usr/share/gtksourceview-4/language-specs/def.lang /usr/share/gtksourceview-4/language-specs/language2.rng \
+     "$U/share/gtksourceview-4/language-specs/" 2>/dev/null || true
+  cp /usr/share/gtksourceview-4/styles/*.xml /usr/share/gtksourceview-4/styles/*.rng "$U/share/gtksourceview-4/styles/" 2>/dev/null || true
+  [ -f /usr/share/doc/libgtksourceview-4-0/copyright ] && cp /usr/share/doc/libgtksourceview-4-0/copyright "$U/share/doc/gtksourceview-4/"
+  echo ">> bundled GtkSourceView 4 data"
+else
+  echo "WARNING: GtkSourceView 4 not installed - the preset editor uses its own highlighter" >&2
+fi
+
 # ---- shared library closure -------------------------------------------------------
 ROOTS=("$U/bin/$PY" "$L/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner" "$L/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders")
 while IFS= read -r f; do ROOTS+=("$f"); done < <(find "$U/lib/$PY/lib-dynload" "$U/lib/python3/dist-packages" \
@@ -88,7 +101,7 @@ while IFS= read -r f; do ROOTS+=("$f"); done < <(find "$U/lib/$PY/lib-dynload" "
 for lib in libgtk-3.so.0 libgdk-3.so.0 libgdk_pixbuf-2.0.so.0 libpango-1.0.so.0 libpangocairo-1.0.so.0 \
            libpangoft2-1.0.so.0 libatk-1.0.so.0 libgirepository-1.0.so.1 libgstreamer-1.0.so.0 libgstbase-1.0.so.0 \
            libgstaudio-1.0.so.0 libgstpbutils-1.0.so.0 libgsttag-1.0.so.0 libgstvideo-1.0.so.0 libsoup-3.0.so.0 \
-           libcairo-gobject.so.2 librsvg-2.so.2; do
+           libcairo-gobject.so.2 librsvg-2.so.2 libgtksourceview-4.so.0; do
   if [ -f "$SYS/$lib" ]; then cp "$SYS/$lib" "$L/$lib"; ROOTS+=("$L/$lib"); fi
 done
 # ---- libprojectM 4 (MilkDrop renderer, LGPL-2.1) --------------------------------------------
@@ -107,6 +120,29 @@ if [ -n "$PMLIB" ]; then
 else
   echo "WARNING: libprojectM-4 not found in $PROJECTM_PREFIX - the MilkDrop window will be unavailable." >&2
   echo "         Build it with: bash packaging/projectm/build-projectm.sh" >&2
+fi
+# ---- libmilkdrop3 (Wavedeck's MilkDrop 3 engine: BSD-3 port of vis_milk2 + WDL ns-eel2 (zlib),
+#      statically linked glslang (BSD-3 etc.) + SPIRV-Cross (Apache-2.0), stb_image (MIT/PD)) ---
+MD3="$SRC/native/milkdrop3"
+MD3_DEPS_PREFIX="${MD3_DEPS_PREFIX:-$MD3/deps/prefix}"
+if [ -f "$MD3/CMakeLists.txt" ] && [ ! -f "$MD3_DEPS_PREFIX/lib/libglslang.a" ] && command -v git >/dev/null; then
+  echo ">> building glslang + SPIRV-Cross for libmilkdrop3 (deps/build-deps.sh)"
+  bash "$MD3/deps/build-deps.sh" >/dev/null || true
+  MD3_DEPS_PREFIX="$MD3/deps/prefix"
+fi
+if [ -f "$MD3/CMakeLists.txt" ] && [ -f "$MD3_DEPS_PREFIX/lib/libglslang.a" ] && command -v cmake >/dev/null && command -v nasm >/dev/null; then
+  cmake -S "$MD3" -B "$WORK/md3-build" -DCMAKE_BUILD_TYPE=Release -DMD3_DEPS_PREFIX="$MD3_DEPS_PREFIX" >/dev/null
+  cmake --build "$WORK/md3-build" --target milkdrop3 >/dev/null
+  cp "$WORK/md3-build/libmilkdrop3.so.0."* "$L/libmilkdrop3.so.0"
+  ROOTS+=("$L/libmilkdrop3.so.0")
+  mkdir -p "$U/share/doc/libmilkdrop3"
+  cp "$MD3/LICENSE" "$MD3/README.md" "$U/share/doc/libmilkdrop3/"
+  cp "$MD3/third_party/WDL/LICENSE" "$U/share/doc/libmilkdrop3/LICENSE.ns-eel2"
+  for l in "$MD3"/third_party/licenses/LICENSE.*; do cp "$l" "$U/share/doc/libmilkdrop3/"; done
+  echo ">> bundled libmilkdrop3 (MilkDrop 3 engine)"
+else
+  echo "WARNING: libmilkdrop3 not built (needs cmake, nasm and glslang/SPIRV-Cross: native/milkdrop3/deps/build-deps.sh)" >&2
+  echo "         - the MilkDrop 3 window will be unavailable." >&2
 fi
 python3 "$PK/collect_libs.py" "$L" "$PK/excludelist" "${ROOTS[@]}"
 

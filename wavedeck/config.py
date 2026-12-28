@@ -20,6 +20,15 @@ DEFAULTS = {
     'milkdrop_mesh': '64x48', 'milkdrop_fps': 60, 'milkdrop_random': True, 'milkdrop_hardcuts': False,
     'milkdrop_names': True, 'milkdrop_locked': False, 'milkdrop_last': '', 'milkdrop_size': [720, 450],
     'milkdrop_quality': 1.0,
+    # MilkDrop 3 engine (experimental)
+    'milkdrop3_presets': [], 'milkdrop3_textures': [], 'milkdrop3_duration': 20, 'milkdrop3_mesh': '48x36', 'milkdrop3_random': True,
+    'milkdrop3_locked': False, 'milkdrop3_hardcuts': False, 'milkdrop3_skip_shader_presets': False, 'milkdrop3_last': '',
+    'milkdrop3_size': [960, 540], 'milkdrop3_quality': 1.0,
+    # MilkDrop 3 features (1.4.0)
+    'milkdrop3_fps': 60, 'milkdrop3_blend': 2, 'milkdrop3_hardcut_mode': 0, 'milkdrop3_show_name': False,
+    'milkdrop3_show_fps': False, 'milkdrop3_show_rating': False, 'milkdrop3_window_mode': 0,
+    'milkdrop3_pattern_mode': -2, 'milkdrop3_direction': 2, 'milkdrop3_menubar': True, 'milkdrop3_sprite_dirs': [],
+    'milkdrop3_list_filter': 3,
 }
 
 

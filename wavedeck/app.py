@@ -19,6 +19,7 @@ from .ui_main import MainPanel
 from .ui_eq import EqPanel
 from .ui_playlist import PlaylistPanel
 from . import milkdrop as MD
+from . import milkdrop3 as MD3
 
 APP_ID = 'io.github.wavedeck.Wavedeck'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,6 +52,7 @@ class WavedeckApp(Gtk.Application):
         self._menu = None
         self._ticks = 0
         self.milkdrop = None
+        self.milkdrop3 = None
         self._build_window()
         self.engine.connect('state', self._on_state)
         self.engine.connect('track-started', self._on_track_started)
@@ -86,6 +88,10 @@ class WavedeckApp(Gtk.Application):
             if a == '--milkdrop':
                 if not self.milkdrop:
                     GLib.idle_add(lambda: (self.toggle_milkdrop(), False)[1])
+                continue
+            if a == '--milkdrop3':
+                if not self.milkdrop3:
+                    GLib.idle_add(lambda: (self.toggle_milkdrop3(), False)[1])
                 continue
             if a.startswith('-'):
                 continue
@@ -169,6 +175,9 @@ class WavedeckApp(Gtk.Application):
         if self.milkdrop:
             self.milkdrop.destroy()
             self.milkdrop = None
+        if self.milkdrop3:
+            self.milkdrop3.destroy()
+            self.milkdrop3 = None
         self.save_session()
         self.engine.stop()
         self.quit()
@@ -281,6 +290,8 @@ class WavedeckApp(Gtk.Application):
             self.mpris.new_track()
         if self.milkdrop and e is not None:
             self.milkdrop.track_changed(self.marquee_text())
+        if self.milkdrop3 and e is not None:
+            self.milkdrop3.track_changed(self.marquee_text())
         self.redraw()
 
     # ================================================================ MilkDrop
@@ -293,12 +304,39 @@ class WavedeckApp(Gtk.Application):
         if not MD.available():
             self.error_box('MilkDrop is unavailable', MD.library_error() or 'libprojectM-4 could not be loaded.')
             return
+        if self.milkdrop3:              # both viewers listen to the same audio tap
+            self.toggle_milkdrop3()
         self.milkdrop = MD.MilkDropWindow(self)
+
+    def toggle_milkdrop3(self):
+        """The MilkDrop 3 engine preview (libmilkdrop3), independent of the MilkDrop 2 viewer."""
+        if self.milkdrop3:
+            w, self.milkdrop3 = self.milkdrop3, None
+            w.destroy()
+            self.engine.pcm_sink = None
+            return
+        if not MD3.available():
+            self.error_box('MilkDrop 3 is unavailable', MD3.library_error() or 'libmilkdrop3 could not be loaded.')
+            return
+        if self.milkdrop:
+            self.toggle_milkdrop()
+        self.milkdrop3 = MD3.MilkDrop3Window(self)
 
     def milkdrop_settings(self):
         changed, folder_changed = MD.settings_dialog(self)
         if changed and self.milkdrop:
             self.milkdrop.settings_changed(folder_changed)
+
+    def milkdrop3_settings(self):
+        changed, folders_changed = MD3.settings_dialog(self)
+        if changed and self.milkdrop3:
+            self.milkdrop3.settings_changed(folders_changed)
+
+    def milkdrop3_choose(self):
+        if not self.milkdrop3:
+            self.toggle_milkdrop3()
+        if self.milkdrop3:
+            self.milkdrop3.choose_dialog()
 
     def milkdrop_choose(self):
         if not self.milkdrop:
@@ -1084,6 +1122,9 @@ class WavedeckApp(Gtk.Application):
                                 ('_MilkDrop', 'Ctrl+Shift+K', self.toggle_milkdrop, bool(self.milkdrop)),
                                 ('_Choose MilkDrop preset...', 'Ctrl+K', self.milkdrop_choose),
                                 ('MilkDrop _settings...', 'Alt+K', self.milkdrop_settings),
+                                ('MilkDrop _3 (preview)', None, self.toggle_milkdrop3, bool(self.milkdrop3)),
+                                ('Choose MilkDrop 3 pr_eset...', None, self.milkdrop3_choose),
+                                ('MilkDrop 3 se_ttings...', None, self.milkdrop3_settings),
                                 ('<< Get more MilkDrop _presets! >>', None,
                                  lambda: self._launch(MD.PRESET_COLLECTION_URL))]),
             ('_Themes', themes),

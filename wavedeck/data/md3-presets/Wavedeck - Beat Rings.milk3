@@ -1,0 +1,55 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=3
+PSVERSION_WARP=3
+PSVERSION_COMP=3
+[preset00]
+fRating=4.000
+fDecay=1.000
+fWaveAlpha=0.000
+zoom=1.00000
+warp=0.00000
+nWaveMode=0
+wavecode_0_enabled=1
+wavecode_0_samples=200
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.50000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=0.800
+wavecode_0_thickness=3.000
+wave_0_per_point1=t = sample*6.2832; rr = 0.36 + 0.10*value1 + 0.08*q2;
+wave_0_per_point2=x = 0.5 + rr*cos(t)*0.5625; y = 0.5 + rr*sin(t)*0.5625;   // (circle on a 16:9 screen)
+wave_0_per_point3=r = 0.6 + 0.4*sin(t + time); g = 0.5 + 0.5*sin(t*2 - time); b = 1; thickness = 2 + 6*q2;
+per_frame_1=q1 = time; q2 = max(beat_pulse, onset_kick*0.6); q3 = beat_count; q4 = band2; q5 = band7;
+common_1=`// Wavedeck - Beat Rings (Wavedeck's own sample preset): a .milk3 with Common code,
+common_2=`// a feedback buffer and a Shadertoy-style composite.
+common_3=`float3 hue(float h) { float3 c = 0.5 + 0.5*cos(6.2832*(h + float3(0, 0.33, 0.67))); return c*c*1.3; }
+bufA_format=16
+bufA_mipmap=1
+bufA_1=`// Buffer A: rings born on every beat, drifting outward (reads its own last frame)
+bufA_2=`shader_body
+bufA_3=`{
+bufA_4=`    float2 p = (uv - 0.5)*float2(texsize.x*texsize.w, 1);
+bufA_5=`    float2 q = p*(1.0 - 0.012);
+bufA_6=`    float3 last = tex2D(sampler_bufA, q/float2(texsize.x*texsize.w, 1) + 0.5).xyz*0.955;
+bufA_7=`    float r = length(p);
+bufA_8=`    float ring = exp(-pow((r - 0.08)*35.0, 2.0))*0.9*q2;
+bufA_9=`    ret = last + hue(q3*0.13 + r*0.5)*ring*(0.5 + 0.5*q4);
+bufA_10=`}
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    ret = tex2D(sampler_main, uv).xyz*0.80;
+warp_4=`}
+comp_1=`// Shadertoy-style composite: the rings with a soft glow from the buffer's mipmaps
+comp_2=`#define iChannel0 sampler_bufA
+comp_3=`void mainImage(out vec4 fragColor, in vec2 fragCoord)
+comp_4=`{
+comp_5=`    vec2 uv = fragCoord/iResolution.xy;
+comp_6=`    vec3 c = texture(iChannel0, uv).xyz;
+comp_7=`    vec3 g = 0.5*textureLod(iChannel0, uv, 3.0).xyz + 0.3*textureLod(iChannel0, uv, 5.0).xyz;
+comp_8=`    vec3 w = texture(sampler_main, uv).xyz;
+comp_9=`    vec3 col = c + 0.5*g + 0.7*w + 0.05*md_q5*hue(md_time*0.03);
+comp_10=`    fragColor = vec4(1.0 - exp(-col*1.4), 1.0);
+comp_11=`}

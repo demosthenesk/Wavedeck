@@ -1,0 +1,49 @@
+diff --git a/glslang/HLSL/hlslParseHelper.cpp b/glslang/HLSL/hlslParseHelper.cpp
+index 8449e10..8781d0e 100644
+--- a/glslang/HLSL/hlslParseHelper.cpp
++++ b/glslang/HLSL/hlslParseHelper.cpp
+@@ -2331,8 +2331,10 @@ void HlslParseContext::handleFunctionBody(const TSourceLoc& loc, TFunction& func
+     if (function.hasImplicitThis())
+         popImplicitThis();
+ 
++    // Wavedeck: the D3D9-era compiler used by MilkDrop presets accepts functions whose last
++    // path has no return; warn instead of failing (an undefined value is returned there).
+     if (function.getType().getBasicType() != EbtVoid && ! functionReturnsValue)
+-        error(loc, "function does not return a value:", "", "%s", function.getName().c_str());
++        warn(loc, "function does not return a value:", "", "%s", function.getName().c_str());
+ }
+ 
+ // AST I/O is done through shader globals declared in the 'in' or 'out'
+@@ -7662,6 +7664,7 @@ const TFunction* HlslParseContext::findFunction(const TSourceLoc& loc, TFunction
+     }
+ 
+     bool allowOnlyUpConversions = true;
++    bool allowVectorToScalar = false;   // Wavedeck: see the third selection below
+ 
+     // can 'from' convert to 'to'?
+     const auto convertible = [&](const TType& from, const TType& to, TOperator op, int arg) -> bool {
+@@ -7738,7 +7741,8 @@ const TFunction* HlslParseContext::findFunction(const TSourceLoc& loc, TFunction
+         if ((from.isScalarOrVec1() && to.isScalarOrVec1()) ||
+             (from.isScalarOrVec1() && to.isVector())    ||
+             (from.isScalarOrVec1() && to.isMatrix())    ||
+-            (from.isVector() && to.isVector() && from.getVectorSize() >= to.getVectorSize()))
++            (from.isVector() && to.isVector() && from.getVectorSize() >= to.getVectorSize()) ||
++            (allowVectorToScalar && from.isVector() && to.isScalarOrVec1()))
+             return true;
+ 
+         // TODO: what are the matrix rules? they go here
+@@ -7833,6 +7837,13 @@ const TFunction* HlslParseContext::findFunction(const TSourceLoc& loc, TFunction
+         bestMatch = selectFunction(candidateList, call, convertible, better, tie);
+     }
+ 
++    if (bestMatch == nullptr && ! builtIn && candidateList.size() == 1) {
++        // Wavedeck: D3DX truncates a vector argument to a scalar parameter (with a warning).
++        // Only for a single, user-defined candidate, so that no call becomes ambiguous.
++        allowVectorToScalar = true;
++        bestMatch = selectFunction(candidateList, call, convertible, better, tie);
++    }
++
+     if (bestMatch == nullptr) {
+         error(loc, "no matching overloaded function found", call.getName().c_str(), "");
+         return nullptr;
+

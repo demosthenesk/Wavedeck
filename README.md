@@ -1,4 +1,4 @@
-# Wavedeck 1.2.0 — a classic three-panel audio player for Linux
+# Wavedeck 1.6.0 — a classic three-panel audio player for Linux
 
 Wavedeck is a native Linux audio player (GTK 3, GStreamer, Python 3) that works like the classic three-panel desktop player: a compact main window, a 10-band graphic equalizer and a playlist editor, docked together in one window. It ships as a single AppImage for Ubuntu 24.04 and other recent x86_64 distributions.
 
@@ -26,6 +26,14 @@ It was built clean-room from a behaviour map of Winamp 5.9.2. That map came from
 
 ![The MilkDrop window playing the bundled sample preset Wavedeck - Ion Storm next to the player](docs/screenshots/milkdrop.png)
 
+**MilkDrop 3 window with the preset editor docked (Ctrl+E):** the bundled `.milk3` sample *Wavedeck - Beat Rings*, with its per-frame code in the Code tab.
+
+![The MilkDrop 3 window with the preset editor docked at the right: the Code tab shows the per-frame equations of the bundled sample preset Wavedeck - Beat Rings](docs/screenshots/milkdrop3-editor.png)
+
+**The m menu over the picture:** MOTION opened on the bundled double preset *Wavedeck - Neon Grid + Plasma Bloom*.
+
+![The m menu of the MilkDrop 3 window over the bundled double preset Wavedeck - Neon Grid + Plasma Bloom, with the MOTION values](docs/screenshots/milkdrop3-menu.png)
+
 **Window shade (Ctrl+W, or double-click the title bar):** the player shrinks to one strip with the title, transport buttons and time.
 
 ![Window shade mode: a single strip with the scrolling title, mini transport buttons and time](docs/screenshots/shade.png)
@@ -40,8 +48,8 @@ It was built clean-room from a behaviour map of Winamp 5.9.2. That map came from
 2. Make it executable and run it:
 
    ```bash
-   chmod +x Wavedeck-1.2.0-x86_64.AppImage
-   ./Wavedeck-1.2.0-x86_64.AppImage ~/Music
+   chmod +x Wavedeck-1.6.0-x86_64.AppImage
+   ./Wavedeck-1.6.0-x86_64.AppImage ~/Music
    ```
 
 The AppImage bundles Python 3.12, PyGObject, GTK 3 and GStreamer with its MP3/FLAC/Ogg/Opus/AAC/WMA/APE/ALAC codecs, so nothing needs installing on Ubuntu 24.04. glibc, the graphics stack and fonts come from your system.
@@ -83,6 +91,7 @@ wavedeck song.mp3 ~/Music/Album      # replace the playlist and play
 wavedeck --enqueue more.flac         # add to the running player
 wavedeck --play-pause | --next | --prev | --stop
 wavedeck --milkdrop                  # open the MilkDrop visualizer window
+wavedeck --milkdrop3                 # open the MilkDrop 3 (preview) window
 ```
 
 Only one instance runs at a time. Later calls are passed to the open window. You can also drag files or folders onto the main panel to play them, or onto the playlist to add them at the drop point. Media keys and the GNOME media controls work through MPRIS.
@@ -141,6 +150,56 @@ Only one instance runs at a time. Later calls are passed to the open window. You
 - Keys (as in Winamp's MilkDrop): N or Space next preset (blend), H hard cut, P or Backspace previous, R random/in order, L lock the current preset, F or Alt+Enter fullscreen (or double-click), F1 key help, Esc leaves fullscreen or closes. The player's own keys (Z X C V B…) keep working in the MilkDrop window.
 - Settings: preset duration (or never), blend time, hard cuts on loud beats, mesh size, frame rate, render resolution, and whether preset and song names are shown.
 
+**MilkDrop 3 (preview)**
+- A second, independent visualizer: Wavedeck's own native port of the BSD-licensed MilkDrop 3 sources (`native/milkdrop3`, libmilkdrop3), C++17 and OpenGL 3.3, with no projectM. Open it with Visualization > MilkDrop 3 (preview) or `wavedeck --milkdrop3`.
+- Plays MilkDrop 1 presets and MilkDrop 2 / 3 presets with pixel shaders: the presets' Direct3D 9 HLSL warp and composite shaders are translated to OpenGL GLSL (glslang + SPIRV-Cross) and cached in `~/.cache/wavedeck/md3/`. Blur, noise and disk textures and random textures (rand00–rand15) work as in MilkDrop. Images keep MilkDrop's own orientation (projectM shows some presets upside down).
+- MilkDrop 3 features: double presets (`.milk2`) with 30 blending patterns, mash-ups, random colours and effects, shader locks, hard cuts on the music, sprites and messages, ratings, playlists, saving presets, and the MilkDrop 3 keys and menu bar. Press F1 in the window for all the keys.
+- Presets change without pauses: the next preset is prepared in the background and switched to when it is ready.
+- MilkDrop 3.40 presets: `.milk3` files with Common code and buffers A–D, Shadertoy-style `mainImage()` passes, beat / onset / band / voice values (beat_pulse, beat_bpm, band1–8, voice …), sound in shaders (get_fft, get_wave, sampler_fft), the mouse (a left-drag goes to presets that use it), the 3D camera, smooth thick lines and "draw into" for waves and shapes. Code errors are shown with their line number (e.g. `bufA(12): …`). Webcam presets run with a black picture (no camera capture).
+- Tested with a collection of 141,000 presets; the share that compile and render is listed in the changelog. A preset whose shader cannot be translated is drawn with the shader MilkDrop would generate from its own settings, and the window says so.
+- Several preset folders (or one parent folder) can be set in MilkDrop 3 settings (Alt+K in its window). Big folders are scanned in the background and the list is cached, so the window starts at once. `.milk`, `.milk2`, `.milk3` and `.mil` files are listed. Wavedeck never changes your preset folders: saved presets, favourites, playlists and ratings go to `~/.local/share/wavedeck/md3/`.
+
+**MilkDrop 3 preset editor (Ctrl+E)**
+- A built-in editor like MilkDrop 3's MilkPanel. Open it with File > Edit preset or Ctrl+E in the MilkDrop 3 window. It is a window of its own, or docked at the right of the picture (the Dock button). The preset on screen is locked while you edit it.
+- **Code**:
+  - Sections: init, per-frame, per-vertex, Common, buffers A–D (format 16/32-bit, mipmaps, scale), warp and comp, and the init / per-frame / per-point code of the 16 custom waves and the 16 shapes.
+  - Syntax colouring for EEL and HLSL / Shadertoy code (GtkSourceView 4, bundled; Wavedeck's own highlighter where it is missing), line numbers, Ctrl+Space completion of the MilkDrop variables and functions, and F9 for a quick reference of the section.
+  - **Ctrl+Enter** applies the preset at once and keeps the picture's feedback and the `.milk3` buffers. Errors come back with their exact line: they are listed under the code, and the line is marked.
+- **Parameters**:
+  - Sliders for motion, the simple waveform (with the smooth thickness and *draw into*), borders, motion vectors, post-processing (decay, gamma, echo, blur ranges, shader versions) and the sound texture.
+  - Changes go live without reloading. Shift + arrows or the wheel give fine steps.
+- **Waves / Shapes**: all 16 waves and 16 shapes with on / off, their properties, copy / paste, and import / export of `.wave` / `.shape` files (the format of MilkDrop 3's `waves` / `shapes` folders, which are offered when importing).
+- **Effects**: red / green / blue / brightness / sharpness sliders and the effect buttons. As in MilkDrop 3, these are lines in the comp shader, saved with the preset. The Speed slider sets the preset's own animation speed, saved with it as `GlobalSpeed`.
+- **Mash-up**: the five parts (general, motion + equations, waves / shapes, warp, comp) from presets you choose, or at random. **Sprites**: the three sprite slots of a preset (picture, layer, blend, opacity, position, size, rotation, code).
+- **Saving**:
+  - `.milk`, `.milk2` or `.milk3` is chosen from the content (*Auto*), or you choose. A double preset can also be saved as either of its presets. *Save as* writes into `~/.local/share/wavedeck/md3/presets/`.
+  - Overwriting asks first. A preset in one of your collections is never changed without asking: *Save* offers to save a copy in your folder instead.
+  - Undo / redo, *Revert to file*, and *Take from screen* (edit what is shown now, with its colours, effects or mash-up).
+  - Presets keep their exact bytes: what you do not change is written back as it was, including Windows line endings and old non-UTF-8 text.
+- **The m menu** on the picture, as in the MilkDrop 3 manual:
+  - Items: MOTION; drawing: custom shapes, custom waves, simple waveform, borders and motion vectors; post-processing and misc.; edit … code (opens the editor at that section); do a preset mash-up.
+  - Up / Down choose an item or change its value, Right / Enter open or keep, Left goes back, PgUp / PgDn change faster, Shift+Up / Down slower, Esc cancels or closes.
+  - Values change live; the edits are the same as the editor's (undo, save).
+
+| Key (MilkDrop 3 window) | Action | Key | Action |
+|---|---|---|---|
+| Space / H | next preset: blend / cut | Backspace | previous preset |
+| L / F | preset list / its filter | S | save as a new preset |
+| F9, then Space | double preset | p P ; : u U o b B | pattern, progress, order, swap, direction, random values, block, blend time |
+| a A z Z M | mash-ups and back, mash-up menu | ! @ | random warp / comp shader |
+| c C | random colours / back | F11 | effects |
+| D | lock comp / warp / both / none | e E | playlist add / remove |
+| + − | rating | Ctrl+Delete, Delete | move the preset to the trash |
+| F2 F3 | max FPS, time between presets | F4 F5 F6 | name, FPS, rating on screen |
+| F7 | on top, borderless, normal | F8 | hard cuts on the music |
+| N | live values, q variables | w W | waveform |
+| K, 00–99, * | sprites / messages on the number keys | j J g | sprite blend mode, unblock |
+| Delete, Shift+Delete, Ctrl+K | remove sprites | Ctrl+T | stop the message / title |
+| ` ~ Scroll Lock | lock the preset | r | random / in order |
+| Alt+Enter, double-click | fullscreen | Alt+K | MilkDrop 3 settings |
+| m | edit menu on the picture | Ctrl+E | preset editor |
+| *in the editor:* Ctrl+Enter | apply | Ctrl+Space, F9 | complete, quick reference |
+
 **Themes:** Graphite Amber, Midnight Teal, Phosphor Green and Paper Light (Options → Themes).
 
 ## Keyboard shortcuts
@@ -164,7 +223,7 @@ These match the original player. Press F1 inside the app for the full list.
 ## Not included (yet)
 
 - Loading `.wsz` skins.
-- Winamp visualization plug-ins (`vis_*.dll`); MilkDrop presets are supported through the built-in MilkDrop window.
+- Winamp visualization plug-ins (`vis_*.dll`); MilkDrop presets are supported through the built-in MilkDrop and MilkDrop 3 windows.
 - The video window.
 - The media library.
 - Tag editing.
@@ -177,8 +236,24 @@ On GNOME Wayland, the compositor ignores "always on top" and the saved window po
 - Last playlist: `~/.config/wavedeck/playlist.m3u8`
 - To force an output (for example PipeWire), set `WAVEDECK_AUDIOSINK=pipewiresink`.
 
-## Third-party software
+## Third-party software and licences
 
-The AppImage bundles [libprojectM](https://github.com/projectM-visualizer/projectm) 4.1.8 for the MilkDrop window. It is licensed under the GNU LGPL v2.1, ships as a separate shared library, and carries one small patch (`packaging/projectm/`, rebuild with `packaging/projectm/build-projectm.sh`). Its license and the patch are inside the AppImage under `usr/share/doc/libprojectm/`. The AppImage also contains GTK, GStreamer, Python and their libraries, each under its own license.
+Wavedeck itself is MIT-licensed (see `LICENSE`). The AppImage bundles [libprojectM](https://github.com/projectM-visualizer/projectm) 4.1.8 for the MilkDrop window. It is licensed under the GNU LGPL v2.1, ships as a separate shared library, and carries one small patch (`packaging/projectm/`, rebuild with `packaging/projectm/build-projectm.sh`). Its license and the patch are inside the AppImage under `usr/share/doc/libprojectm/`. The AppImage also contains GTK, GStreamer, Python and their libraries, each under its own license.
 
-License: MIT.
+The MilkDrop 3 window uses libmilkdrop3, Wavedeck's port of the MilkDrop 3 sources (BSD 3-clause; Nullsoft 2005-2013, Maxim Volskiy 2018). It contains the WDL ns-eel2 expression compiler (zlib license) and links statically [glslang](https://github.com/KhronosGroup/glslang) (BSD 3-clause and related licenses, with one small patch in `native/milkdrop3/deps/patches/`), [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache-2.0) and [stb_image](https://github.com/nothings/stb) (MIT / public domain). All their licenses are inside the AppImage under `usr/share/doc/libmilkdrop3/`.
+
+MilkDrop 3.40 itself is closed-source and may not be redistributed: no MilkDrop 3.40 file — preset, texture, sprite, document, program or code — is part of Wavedeck or its AppImage. The MilkDrop 3.40 features were re-implemented from the MilkDrop 3 manual and from what the program does, never from its code. The sample presets in `wavedeck/data/md3-presets/` and all screenshots are Wavedeck's own.
+
+The preset editor uses [GtkSourceView 4](https://gitlab.gnome.org/GNOME/gtksourceview) (GNU LGPL v2.1 or later) for its code views. It is bundled in the AppImage as a separate shared library with its style schemes, and its copyright file is under `usr/share/doc/gtksourceview-4/`. The MilkDrop syntax definitions are generated by Wavedeck.
+
+| Component | Used for | Licence |
+|---|---|---|
+| libprojectM 4.1.8 (+1 patch) | MilkDrop window | LGPL-2.1 |
+| libmilkdrop3 (port of the MilkDrop 3 sources) | MilkDrop 3 window | BSD-3-Clause |
+| WDL ns-eel2 | preset equations | zlib |
+| glslang (+1 patch), SPIRV-Cross | HLSL → GLSL shader translation | BSD-3-Clause and related, Apache-2.0 |
+| stb_image | textures | MIT / public domain |
+| GtkSourceView 4 | preset editor code views | LGPL-2.1+ |
+| Python 3.12, PyGObject, pycairo, GTK 3, GStreamer and their libraries | the application | their own licences (PSF, LGPL, MPL …) |
+
+License: MIT (Wavedeck). See the table above for the bundled components.
